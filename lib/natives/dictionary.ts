@@ -60,8 +60,13 @@ export class Dictionary extends ASObject {
 		return 'Dictionary';
 	}
 
+	// properties declared by a subclass are not dictionary entries
+	private isTrait(mn: Multiname): boolean {
+		return typeof mn.name === 'string' && !!this.traits.getTrait(mn.namespaces, mn.name);
+	}
+
 	public axGetProperty(mn: Multiname): any {
-		if (<any> this === this.axClass.dPrototype) {
+		if (<any> this === this.axClass.dPrototype || this.isTrait(mn)) {
 			return super.axGetProperty(mn);
 		}
 		const key = Dictionary.makePrimitiveKey(mn.name);
@@ -72,7 +77,7 @@ export class Dictionary extends ASObject {
 	}
 
 	public axSetProperty(mn: Multiname, value: any, bc: Bytecode) {
-		if (<any> this === this.axClass.dPrototype) {
+		if (<any> this === this.axClass.dPrototype || this.isTrait(mn)) {
 			super.axSetProperty(mn, value, bc);
 			return;
 		}
@@ -103,7 +108,7 @@ export class Dictionary extends ASObject {
 	// }
 
 	public axHasPropertyInternal(mn: Multiname) {
-		if (<any> this === this.axClass.dPrototype) {
+		if (<any> this === this.axClass.dPrototype || this.isTrait(mn)) {
 			return super.axHasProperty(mn);
 		}
 		const key = Dictionary.makePrimitiveKey(mn.name);
