@@ -109,7 +109,7 @@ export class Dictionary extends ASObject {
 
 	public axHasPropertyInternal(mn: Multiname) {
 		if (<any> this === this.axClass.dPrototype || this.isTrait(mn)) {
-			return super.axHasProperty(mn);
+			return super.axHasPropertyInternal(mn);
 		}
 		const key = Dictionary.makePrimitiveKey(mn.name);
 		if (key !== undefined) {
@@ -119,7 +119,7 @@ export class Dictionary extends ASObject {
 	}
 
 	public axDeleteProperty(mn: Multiname) {
-		if (<any> this === this.axClass.dPrototype) {
+		if (<any> this === this.axClass.dPrototype || this.isTrait(mn)) {
 			return super.axDeleteProperty(mn);
 		}
 		const key = Dictionary.makePrimitiveKey(mn.name);
