@@ -446,23 +446,25 @@ export class Int32Vector extends BaseVector {
 	}
 
 	splice(start: number, deleteCount_: number /*, ...items: number[] */) {
-		const buffer = this._buffer;
 		const length = this._length;
 		const first = Math.min(Math.max(start, 0), length);
-		const startOffset = this._offset + first;
 
 		const deleteCount = Math.min(Math.max(deleteCount_, 0), length - first);
 		const insertCount = arguments.length - 2;
 		let deletedItems;
+
+		// grow before reading the buffer, as this can move or replace it
+		this._ensureCapacity(length - deleteCount + insertCount);
+		const buffer = this._buffer;
+		const startOffset = this._offset + first;
 
 		const result = new this.sec.Int32Vector(deleteCount, this.fixed);
 		if (deleteCount > 0) {
 			deletedItems = buffer.subarray(startOffset, startOffset + deleteCount);
 			result._buffer.set(deletedItems, result._offset);
 		}
-		this._ensureCapacity(length - deleteCount + insertCount);
 		const right = startOffset + deleteCount;
-		const slice = buffer.subarray(right, length);
+		const slice = buffer.subarray(right, this._offset + length);
 		buffer.set(slice, startOffset + insertCount);
 		this._length += insertCount - deleteCount;
 		for (let i = 0; i < insertCount; i++) {
