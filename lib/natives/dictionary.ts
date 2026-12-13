@@ -35,17 +35,17 @@ export class Dictionary extends ASObject {
 		addPrototypeFunctionAlias(proto, '$BgtoJSON', asProto.toJSON);
 	}
 
-	private map: WeakMap<any, any> = new WeakMap();
-	private refs: WeakMap<any, WeakRef<any>>;
-	private keys: Set<any> = new Set();
-	private weakKeys: boolean;
-	private primitiveMap: Record< string | number, any> = Object.create(null);
+	// double-underscore fields avoid colliding with AS3 string keys
+	private __map: WeakMap<any, any> = new WeakMap();
+	private __refs: WeakMap<any, WeakRef<any>>;
+	private __keys: Set<any> = new Set();
+	private __weakKeys: boolean;
 
 	constructor(weakKeys: boolean = false) {
 		super();
 
-		if ((this.weakKeys = !!weakKeys && USE_WEAK))
-			this.refs = new WeakMap();
+		if ((this.__weakKeys = !!weakKeys && USE_WEAK))
+			this.__refs = new WeakMap();
 	}
 
 	static makePrimitiveKey(key: any) {
@@ -60,41 +60,33 @@ export class Dictionary extends ASObject {
 		return 'Dictionary';
 	}
 
+	// dPrototype and primitive keys behave like ASObject
 	public axGetProperty(mn: Multiname): any {
-		if (<any> this === this.axClass.dPrototype) {
+		if (<any> this === this.axClass.dPrototype || Dictionary.makePrimitiveKey(mn.name) !== undefined) {
 			return super.axGetProperty(mn);
 		}
-		const key = Dictionary.makePrimitiveKey(mn.name);
-		if (key !== undefined) {
-			return this.primitiveMap[key];
-		}
-		return this.map.get(Object(mn.name));
+		return this.__map.get(Object(mn.name));
 	}
 
 	public axSetProperty(mn: Multiname, value: any, bc: Bytecode) {
-		if (<any> this === this.axClass.dPrototype) {
+		if (<any> this === this.axClass.dPrototype || Dictionary.makePrimitiveKey(mn.name) !== undefined) {
 			super.axSetProperty(mn, value, bc);
-			return;
-		}
-		const key = Dictionary.makePrimitiveKey(mn.name);
-		if (key !== undefined) {
-			this.primitiveMap[key] = value;
 			return;
 		}
 
 		const okey = Object(mn.name);
 
-		if (!this.map.has(okey)) {
-			if (this.weakKeys) {
+		if (!this.__map.has(okey)) {
+			if (this.__weakKeys) {
 				const wkey = new self.WeakRef(okey);
-				this.refs.set(okey, wkey);
-				this.keys.add(wkey);
+				this.__refs.set(okey, wkey);
+				this.__keys.add(wkey);
 			} else {
-				this.keys.add(okey);
+				this.__keys.add(okey);
 			}
 		}
 
-		this.map.set(okey, value);
+		this.__map.set(okey, value);
 	}
 
 	// TODO: Not implemented yet.
@@ -103,73 +95,53 @@ export class Dictionary extends ASObject {
 	// }
 
 	public axHasPropertyInternal(mn: Multiname) {
-		if (<any> this === this.axClass.dPrototype) {
-			return super.axHasProperty(mn);
+		if (<any> this === this.axClass.dPrototype || Dictionary.makePrimitiveKey(mn.name) !== undefined) {
+			return super.axHasPropertyInternal(mn);
 		}
-		const key = Dictionary.makePrimitiveKey(mn.name);
-		if (key !== undefined) {
-			return <any>key in this.primitiveMap;
-		}
-		return this.map.has(Object(mn.name));
+		return this.__map.has(Object(mn.name));
 	}
 
 	public axDeleteProperty(mn: Multiname) {
-		if (<any> this === this.axClass.dPrototype) {
+		if (<any> this === this.axClass.dPrototype || Dictionary.makePrimitiveKey(mn.name) !== undefined) {
 			return super.axDeleteProperty(mn);
-		}
-		const key = Dictionary.makePrimitiveKey(mn.name);
-		if (key !== undefined) {
-			delete this.primitiveMap[<any>key];
-			return;
 		}
 
 		const okey = Object(mn.name);
 
-		if (!this.map.has(okey))
+		if (!this.__map.has(okey))
 			return false;
 
-		this.map.delete(okey);
+		this.__map.delete(okey);
 
-		if (this.weakKeys) {
-			this.keys.delete(this.refs.get(okey));
-			this.refs.delete(okey);
+		if (this.__weakKeys) {
+			this.__keys.delete(this.__refs.get(okey));
+			this.__refs.delete(okey);
 		} else {
-			this.keys.delete(okey);
+			this.__keys.delete(okey);
 		}
 
 		return true;
 	}
 
-	public axGetNumericProperty(nm: number): any {
-		return this.primitiveMap[nm];
-	}
-
 	public axGetPublicProperty(nm: any): any {
-		if (<any> this === this.axClass.dPrototype) {
+		if (<any> this === this.axClass.dPrototype || Dictionary.makePrimitiveKey(nm) !== undefined) {
 			return super.axGetPublicProperty(nm);
 		}
-		const key = Dictionary.makePrimitiveKey(nm);
-		if (key !== undefined) {
-			return this.primitiveMap[<any>key];
-		}
-		return this.map.get(Object(nm));
+		return this.__map.get(Object(nm));
 	}
 
 	public axGetEnumerableKeys(): any [] {
 		if (<any> this === this.axClass.dPrototype) {
 			return super.axGetEnumerableKeys();
 		}
-		const enumerableKeys = [];
+		const enumerableKeys = super.axGetEnumerableKeys();
 
-		for (const k in this.primitiveMap)
-			enumerableKeys.push(k);
-
-		this.keys.forEach((value) => {
-			const k = this.weakKeys ? value.deref() : value;
+		this.__keys.forEach((value) => {
+			const k = this.__weakKeys ? value.deref() : value;
 			if (k) {
 				enumerableKeys.push(k);
 			} else {
-				this.keys.delete(value);
+				this.__keys.delete(value);
 			}
 		});
 
