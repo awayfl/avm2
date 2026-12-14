@@ -14,6 +14,7 @@ import { MethodInfo } from './abc/lazy/MethodInfo';
 import { internNamespace } from './abc/lazy/internNamespace';
 import { AXClass, IS_AX_CLASS } from './run/AXClass';
 import { axCoerceName } from './run/axCoerceName';
+import { axEquals } from './run/axEquals';
 import { ABCFile } from './abc/lazy/ABCFile';
 import { ExceptionInfo } from './abc/lazy/ExceptionInfo';
 import { Bytecode } from './Bytecode';
@@ -128,6 +129,11 @@ function findJumpTarget(
 	return  {
 		startIndex, endIndex
 	};
+}
+
+// objects can be XML, which needs E4X equality
+function emitEquals(a: string, b: string): string {
+	return `(typeof ${a} === 'object' && typeof ${b} === 'object' ? context.equals(${a}, ${b}) : ${a} == ${b})`;
 }
 
 function isFastReturnVoid(
@@ -588,22 +594,22 @@ export function compile(methodInfo: MethodInfo, options: ICompilerOptions = {}):
 
 					if (isFastReturnVoid(q, jumps, i, param(0))) {
 						state.emitMain('//JIT: Emit inline return');
-						state.emitMain(`if (${stack0} == ${stack1}) { return; }`);
+						state.emitMain(`if (${emitEquals(stack0, stack1)}) { return; }`);
 						break;
 					}
 
-					state.emitMain(`if (${stack0} == ${stack1}) { p = ${param(0)}; continue; };`);
+					state.emitMain(`if (${emitEquals(stack0, stack1)}) { p = ${param(0)}; continue; };`);
 					break;
 				}
 				case Bytecode.IFNE: {
 
 					if (isFastReturnVoid(q, jumps, i, param(0))) {
 						state.emitMain('//JIT: Emit inline return');
-						state.emitMain(`if (${stack0} != ${stack1}) { return; }`);
+						state.emitMain(`if (!${emitEquals(stack0, stack1)}) { return; }`);
 						break;
 					}
 
-					state.emitMain(`if (${stack0} != ${stack1}) { p = ${param(0)}; continue; };`);
+					state.emitMain(`if (!${emitEquals(stack0, stack1)}) { p = ${param(0)}; continue; };`);
 					break;
 				}
 				case Bytecode.IFSTRICTEQ: {
@@ -857,7 +863,7 @@ export function compile(methodInfo: MethodInfo, options: ICompilerOptions = {}):
 
 				case Bytecode.EQUALS:
 					state.popAnyAlias(stackF(1, false));
-					state.emitMain(`${stackF(1)} = ${stack1} == ${stack0};`);
+					state.emitMain(`${stackF(1)} = ${emitEquals(stack1, stack0)};`);
 					break;
 				case Bytecode.STRICTEQUALS:
 					state.popAnyAlias(stackF(1, false));
@@ -2109,6 +2115,10 @@ export class Context {
 
 	escXAttr(value: string): string {
 		return escapeAttributeValue(value);
+	}
+
+	equals(a: any, b: any): boolean {
+		return axEquals(a, b, this.sec);
 	}
 
 	/**
