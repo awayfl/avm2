@@ -26,6 +26,8 @@ import { ExceptionInfo } from './ExceptionInfo';
 import { IndentingWriter } from '@awayfl/swf-loader';
 import { AbcStream } from '../stream';
 
+let privateNamespaceId = 0;
+
 export class ABCFile {
 	public ints: Int32Array;
 	public uints: Uint32Array;
@@ -173,7 +175,10 @@ export class ABCFile {
 				// in Tamarin source code indicates this might not be intentional, but oh well.
 				uri = '';
 			}
-			this._namespaces[i] = internNamespace(type, uri);
+			// private namespaces are unique per entry, even if their uris match
+			this._namespaces[i] = type === NamespaceType.Private
+				? new Namespace(type, uri, '' + privateNamespaceId++)
+				: internNamespace(type, uri);
 		}
 	}
 

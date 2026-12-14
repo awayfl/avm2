@@ -27,7 +27,7 @@ export class Namespace {
 		uri = uri + '';
 		prefix = prefix + '';
 		const index = Namespace._knownNames.indexOf(uri);
-		if (index >= 0) {
+		if (index >= 0 && !prefix) {
 			return type << 2 | index;
 		}
 		const length = 1 + uri.length + prefix.length;
