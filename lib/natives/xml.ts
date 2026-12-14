@@ -1023,6 +1023,7 @@ export class ASNamespace extends ASObject implements XMLType {
 		defineNonEnumerableProperty(this, '$Bglength', 2);
 		const proto: any = this.dPrototype;
 		const asProto: any = ASNamespace.prototype;
+		defineNonEnumerableProperty(proto, 'isE4X', true);
 		defineNonEnumerableProperty(proto, '$BgtoString', asProto.toString);
 	}
 
@@ -1209,6 +1210,7 @@ export class ASQName extends ASObject implements XMLType {
 		defineNonEnumerableProperty(this, '$Bglength', 2);
 		const proto: any = this.dPrototype;
 		const asProto: any = ASQName.prototype;
+		defineNonEnumerableProperty(proto, 'isE4X', true);
 		defineNonEnumerableProperty(proto, '$BgtoString', asProto.ecmaToString);
 	}
 
@@ -1435,6 +1437,7 @@ export class ASXML extends ASObject implements XMLType {
 		defineNonEnumerableProperty(this, '$Bglength', 1);
 		const proto: any = this.dPrototype;
 		const asProto: any = ASXML.prototype;
+		defineNonEnumerableProperty(proto, 'isE4X', true);
 		addPrototypeFunctionAlias(proto, '$BgvalueOf', asProto.valueOf);
 		defineNonEnumerableProperty(proto, '$BghasOwnProperty', asProto.native_hasOwnProperty);
 		defineNonEnumerableProperty(proto, '$BgpropertyIsEnumerable',
@@ -3129,6 +3132,7 @@ export class ASXMLList extends ASObject implements XMLType {
 
 		const proto: any = this.dPrototype;
 		const asProto: any = ASXMLList.prototype;
+		defineNonEnumerableProperty(proto, 'isE4X', true);
 		defineNonEnumerableProperty(proto, '$BgvalueOf', Object.prototype['$BgvalueOf']);
 		defineNonEnumerableProperty(proto, '$BghasOwnProperty', asProto.native_hasOwnProperty);
 		defineNonEnumerableProperty(proto, '$BgpropertyIsEnumerable',

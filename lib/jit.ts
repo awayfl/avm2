@@ -131,9 +131,10 @@ function findJumpTarget(
 	};
 }
 
-// objects can be XML, which needs E4X equality
+// XML types need E4X equality
 function emitEquals(a: string, b: string): string {
-	return `(typeof ${a} === 'object' && typeof ${b} === 'object' ? context.equals(${a}, ${b}) : ${a} == ${b})`;
+	return `(${a} === ${b} || ((${a}) && (${a}).isE4X || (${b}) && (${b}).isE4X`
+		+ ` ? context.equals(${a}, ${b}) : ${a} == ${b}))`;
 }
 
 function isFastReturnVoid(
