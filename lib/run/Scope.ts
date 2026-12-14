@@ -11,7 +11,9 @@ export class Scope {
 	global: Scope;
 	defaultNamespace: Namespace = null;
 
-	private cache: AXObject[] = [];
+	private cache: Map<number, AXObject> = new Map();
+
+	private children: WeakMap<AXObject, Scope>;
 
 	private static ID = 0;
 
@@ -54,7 +56,20 @@ export class Scope {
 			return c;
 		}
 
-		return new Scope(this, object, false);
+		// objects used by methods of more than one class keep a scope per class
+		if (!this.children)
+			this.children = new WeakMap();
+
+		let scope: Scope = this.children.get(object);
+
+		if (scope) {
+			object['__scope__'] = scope;
+		} else {
+			scope = new Scope(this, object, false);
+			this.children.set(object, scope);
+		}
+
+		return scope;
 	}
 
 	public findDepth(object: any): number {
@@ -88,12 +103,15 @@ export class Scope {
 		if (mn.mutable || scopeOnly)
 			return this._findScopeProperty(mn, strict, scopeOnly);
 
-		if (mn.scope === this.object && !this.isWith)
+		const scope = mn.scope;
+
+		if (scope === this.object && !this.isWith)
 			return mn.value;
 
 		const value = this._findScopeProperty(mn, strict, scopeOnly);
 
-		if (!this.isWith) {
+		// keep the first object, so names shared by many objects don't churn WeakRefs
+		if (!scope && !this.isWith) {
 			mn.value = value;
 			mn.scope = this.object;
 		}
@@ -106,7 +124,7 @@ export class Scope {
 		if (mn.name === null) {
 			this.global.object.sec.throwError('ReferenceError', Errors.UndefinedVarError, '*');
 		}
-		let object: AXObject = this.cache[mn.id];
+		let object: AXObject = this.cache.get(mn.id);
 		if (object)
 			return object;
 
@@ -115,12 +133,12 @@ export class Scope {
 		if (this.object && this.object[IS_AX_CLASS] && (this.isWith ?
 			this.object.axHasPropertyInternal(mn) :
 			this.object.traits.getTrait(mn.namespaces, mn.name))) {
-			return (this.isWith || mn.isRuntime()) ? this.object : (this.cache[mn.id] = this.object);
+			return (this.isWith || mn.isRuntime()) ? this.object : (this.cache.set(mn.id, this.object), this.object);
 		}
 		if (this.parent) {
 			object = this.parent.findScopeProperty(mn, strict, scopeOnly);
 			if (mn.kind === CONSTANT.QName) {
-				this.cache[mn.id] = object;
+				this.cache.set(mn.id, object);
 			}
 			return object;
 		}

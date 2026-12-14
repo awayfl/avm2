@@ -14,6 +14,7 @@ import { MethodInfo } from './abc/lazy/MethodInfo';
 import { internNamespace } from './abc/lazy/internNamespace';
 import { AXClass, IS_AX_CLASS } from './run/AXClass';
 import { axCoerceName } from './run/axCoerceName';
+import { axEquals } from './run/axEquals';
 import { ABCFile } from './abc/lazy/ABCFile';
 import { ExceptionInfo } from './abc/lazy/ExceptionInfo';
 import { Bytecode } from './Bytecode';
@@ -73,6 +74,8 @@ import { Errors } from './errors';
 
 const METHOD_HOOKS: StringMap<{path: string, place: 'begin' | 'return', hook: Function}> = {};
 
+const PRIMITIVE_CASTS = new Map([['int', 'AXInt'], ['uint', 'AXUint'], ['Number', 'AXNumber']]);
+
 export const BytecodeName = Bytecode;
 /**
  * Try resolve method and attach hook to it
@@ -128,6 +131,12 @@ function findJumpTarget(
 	return  {
 		startIndex, endIndex
 	};
+}
+
+// XML types need E4X equality
+function emitEquals(a: string, b: string): string {
+	return `(${a} === ${b} || ((${a}) && (${a}).isE4X || (${b}) && (${b}).isE4X`
+		+ ` ? context.equals(${a}, ${b}) : ${a} == ${b}))`;
 }
 
 function isFastReturnVoid(
@@ -588,22 +597,22 @@ export function compile(methodInfo: MethodInfo, options: ICompilerOptions = {}):
 
 					if (isFastReturnVoid(q, jumps, i, param(0))) {
 						state.emitMain('//JIT: Emit inline return');
-						state.emitMain(`if (${stack0} == ${stack1}) { return; }`);
+						state.emitMain(`if (${emitEquals(stack0, stack1)}) { return; }`);
 						break;
 					}
 
-					state.emitMain(`if (${stack0} == ${stack1}) { p = ${param(0)}; continue; };`);
+					state.emitMain(`if (${emitEquals(stack0, stack1)}) { p = ${param(0)}; continue; };`);
 					break;
 				}
 				case Bytecode.IFNE: {
 
 					if (isFastReturnVoid(q, jumps, i, param(0))) {
 						state.emitMain('//JIT: Emit inline return');
-						state.emitMain(`if (${stack0} != ${stack1}) { return; }`);
+						state.emitMain(`if (!${emitEquals(stack0, stack1)}) { return; }`);
 						break;
 					}
 
-					state.emitMain(`if (${stack0} != ${stack1}) { p = ${param(0)}; continue; };`);
+					state.emitMain(`if (!${emitEquals(stack0, stack1)}) { p = ${param(0)}; continue; };`);
 					break;
 				}
 				case Bytecode.IFSTRICTEQ: {
@@ -857,7 +866,7 @@ export function compile(methodInfo: MethodInfo, options: ICompilerOptions = {}):
 
 				case Bytecode.EQUALS:
 					state.popAnyAlias(stackF(1, false));
-					state.emitMain(`${stackF(1)} = ${stack1} == ${stack0};`);
+					state.emitMain(`${stackF(1)} = ${emitEquals(stack1, stack0)};`);
 					break;
 				case Bytecode.STRICTEQUALS:
 					state.popAnyAlias(stackF(1, false));
@@ -1054,6 +1063,14 @@ export function compile(methodInfo: MethodInfo, options: ICompilerOptions = {}):
 								state.emitMain(`const m = ${accessor} || (t = sec.box(${obj}), ${accessor});`);
 							} else {
 								state.emitMain(`const m = ${emitAccess(obj, '$Bg' + mn.name)};`);
+							}
+
+							// int(x), uint(x) and Number(x) casts skip the generic call
+							const cast = param(0) === 1 && PRIMITIVE_CASTS.get(mn.name);
+							if (cast) {
+								state.emitMain(`if (m === sec.${cast}) {`);
+								state.emitMain(`    ${targetStack} = m.axCoerce(${pp[0]});`);
+								state.emitMain('} else');
 							}
 
 							state.emitMain('if( typeof m === "function" ) { ');
@@ -2109,6 +2126,10 @@ export class Context {
 
 	escXAttr(value: string): string {
 		return escapeAttributeValue(value);
+	}
+
+	equals(a: any, b: any): boolean {
+		return axEquals(a, b, this.sec);
 	}
 
 	/**

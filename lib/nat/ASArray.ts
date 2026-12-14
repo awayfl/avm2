@@ -374,10 +374,19 @@ export class ASArray extends ASObject {
 		}
 
 		const sortOrder = options & SORT.DESCENDING ? -1 : 1;
+		const compare = (a, b) => axCompare(a, b, options, sortOrder, compareFunction);
 
-		value.sort(function (a, b) {
-			return axCompare(a, b, options, sortOrder, compareFunction);
-		});
+		// sort indices into a new array, leaving the array unchanged
+		if (options & SORT.RETURNINDEXEDARRAY) {
+			// holes and undefined go last, as in Flash
+			const indices: number[] = Array.from(value, (_, i) => i);
+			indices.sort((a, b) => value[a] === undefined
+				? (value[b] === undefined ? 0 : 1)
+				: (value[b] === undefined ? -1 : compare(value[a], value[b])));
+			return <any> this.sec.createArray(indices);
+		}
+
+		value.sort(compare);
 
 		return this;
 	}

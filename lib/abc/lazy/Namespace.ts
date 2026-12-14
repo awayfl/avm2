@@ -27,16 +27,17 @@ export class Namespace {
 		uri = uri + '';
 		prefix = prefix + '';
 		const index = Namespace._knownNames.indexOf(uri);
-		if (index >= 0) {
+		if (index >= 0 && !prefix) {
 			return type << 2 | index;
 		}
-		const length = 1 + uri.length + prefix.length;
+		const length = 2 + uri.length + prefix.length;
 		const data: Uint8Array = length < 101 ? namespaceHashingBuffer : new Uint8Array(length);
 		let j = 0;
 		data[j++] = type;
 		for (let i = 0; i < uri.length; i++) {
 			data[j++] = uri.charCodeAt(i);
 		}
+		data[j++] = 0; // separates uri and prefix
 		for (let i = 0; i < prefix.length; i++) {
 			data[j++] = prefix.charCodeAt(i);
 		}
