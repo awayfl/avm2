@@ -378,8 +378,11 @@ export class ASArray extends ASObject {
 
 		// sort indices into a new array, leaving the array unchanged
 		if (options & SORT.RETURNINDEXEDARRAY) {
-			const indices: number[] = value.map((_, i) => i);
-			indices.sort((a, b) => compare(value[a], value[b]));
+			// holes and undefined go last, as in Flash
+			const indices: number[] = Array.from(value, (_, i) => i);
+			indices.sort((a, b) => value[a] === undefined
+				? (value[b] === undefined ? 0 : 1)
+				: (value[b] === undefined ? -1 : compare(value[a], value[b])));
 			return <any> this.sec.createArray(indices);
 		}
 
