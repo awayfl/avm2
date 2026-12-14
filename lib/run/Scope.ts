@@ -103,12 +103,15 @@ export class Scope {
 		if (mn.mutable || scopeOnly)
 			return this._findScopeProperty(mn, strict, scopeOnly);
 
-		if (mn.scope === this.object && !this.isWith)
+		const scope = mn.scope;
+
+		if (scope === this.object && !this.isWith)
 			return mn.value;
 
 		const value = this._findScopeProperty(mn, strict, scopeOnly);
 
-		if (!this.isWith) {
+		// keep the first object, so names shared by many objects don't churn WeakRefs
+		if (!scope && !this.isWith) {
 			mn.value = value;
 			mn.scope = this.object;
 		}
