@@ -4,8 +4,6 @@ import { assertNotImplemented, release } from '@awayfl/swf-loader';
 export function axCompare(a: any, b: any, options: SORT, sortOrder: number,
 	compareFunction: (a, b) => number) {
 	release || assertNotImplemented(!(options & SORT.UNIQUESORT), 'UNIQUESORT');
-	release || assertNotImplemented(!(options & SORT.RETURNINDEXEDARRAY),
-		'RETURNINDEXEDARRAY');
 	let result = 0;
 	if (options & SORT.CASEINSENSITIVE) {
 		a = String(a).toLowerCase();
