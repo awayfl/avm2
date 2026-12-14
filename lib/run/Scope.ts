@@ -13,6 +13,8 @@ export class Scope {
 
 	private cache: AXObject[] = [];
 
+	private children: WeakMap<AXObject, Scope>;
+
 	private static ID = 0;
 
 	constructor(
@@ -54,7 +56,20 @@ export class Scope {
 			return c;
 		}
 
-		return new Scope(this, object, false);
+		// objects used by methods of more than one class keep a scope per class
+		if (!this.children)
+			this.children = new WeakMap();
+
+		let scope: Scope = this.children.get(object);
+
+		if (scope) {
+			object['__scope__'] = scope;
+		} else {
+			scope = new Scope(this, object, false);
+			this.children.set(object, scope);
+		}
+
+		return scope;
 	}
 
 	public findDepth(object: any): number {
