@@ -11,7 +11,7 @@ export class Scope {
 	global: Scope;
 	defaultNamespace: Namespace = null;
 
-	private cache: AXObject[] = [];
+	private cache: Map<number, AXObject> = new Map();
 
 	private children: WeakMap<AXObject, Scope>;
 
@@ -124,7 +124,7 @@ export class Scope {
 		if (mn.name === null) {
 			this.global.object.sec.throwError('ReferenceError', Errors.UndefinedVarError, '*');
 		}
-		let object: AXObject = this.cache[mn.id];
+		let object: AXObject = this.cache.get(mn.id);
 		if (object)
 			return object;
 
@@ -133,12 +133,12 @@ export class Scope {
 		if (this.object && this.object[IS_AX_CLASS] && (this.isWith ?
 			this.object.axHasPropertyInternal(mn) :
 			this.object.traits.getTrait(mn.namespaces, mn.name))) {
-			return (this.isWith || mn.isRuntime()) ? this.object : (this.cache[mn.id] = this.object);
+			return (this.isWith || mn.isRuntime()) ? this.object : (this.cache.set(mn.id, this.object), this.object);
 		}
 		if (this.parent) {
 			object = this.parent.findScopeProperty(mn, strict, scopeOnly);
 			if (mn.kind === CONSTANT.QName) {
-				this.cache[mn.id] = object;
+				this.cache.set(mn.id, object);
 			}
 			return object;
 		}
