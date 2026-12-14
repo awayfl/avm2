@@ -74,6 +74,8 @@ import { Errors } from './errors';
 
 const METHOD_HOOKS: StringMap<{path: string, place: 'begin' | 'return', hook: Function}> = {};
 
+const PRIMITIVE_CASTS = new Map([['int', 'AXInt'], ['uint', 'AXUint'], ['Number', 'AXNumber']]);
+
 export const BytecodeName = Bytecode;
 /**
  * Try resolve method and attach hook to it
@@ -1061,6 +1063,14 @@ export function compile(methodInfo: MethodInfo, options: ICompilerOptions = {}):
 								state.emitMain(`const m = ${accessor} || (t = sec.box(${obj}), ${accessor});`);
 							} else {
 								state.emitMain(`const m = ${emitAccess(obj, '$Bg' + mn.name)};`);
+							}
+
+							// int(x), uint(x) and Number(x) casts skip the generic call
+							const cast = param(0) === 1 && PRIMITIVE_CASTS.get(mn.name);
+							if (cast) {
+								state.emitMain(`if (m === sec.${cast}) {`);
+								state.emitMain(`    ${targetStack} = m.axCoerce(${pp[0]});`);
+								state.emitMain('} else');
 							}
 
 							state.emitMain('if( typeof m === "function" ) { ');
