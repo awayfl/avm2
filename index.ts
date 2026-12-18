@@ -1,4 +1,4 @@
-console.debug("AwayFL - AVM2 - 0.2.244");
+console.debug("AwayFL - AVM2 - 0.2.245");
 
 // export {AVMAwayStage} from "./lib/AVMAwayStage";
 export { ASObject } from './lib/nat/ASObject';
