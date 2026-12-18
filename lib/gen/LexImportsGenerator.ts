@@ -231,19 +231,30 @@ export class PhysicsLex extends LexImportsGenerator {
 		this.allows = Object.assign({ box2D: true, nape: true }, allows);
 	}
 
+	// wildcard imports put '*' first in the namespace list
+	private _extUri(mn: Multiname): string {
+		for (const ns of mn.namespaces) {
+			if (ns.uri && (ns.uri.startsWith('Box2D') || ns.uri.startsWith('nape.'))) {
+				return ns.uri;
+			}
+		}
+
+		return mn.namespace?.uri;
+	}
+
 	protected _genEntry(def: IImportDefinition): string {
-		const uri = def.name.namespace.uri;
+		const uri = this._extUri(def.name);
 		const name = def.name.name;
 
 		return `const ${def.alias} = context.getStaticImportExt('${uri}', '${name}');`;
 	}
 
 	protected _genAlias(mn: Multiname, _options?: IImportGenOptions): string {
-		return mn.namespace.uri.replace(/\./g, '_') + '__' + mn.name;
+		return this._extUri(mn).replace(/\./g, '_') + '__' + mn.name;
 	}
 
 	public test(mn: Multiname) {
-		const uri = mn.namespace?.uri;
+		const uri = this._extUri(mn);
 
 		if (!uri || !extClasses.lib) {
 			return false;
@@ -262,7 +273,7 @@ export class PhysicsLex extends LexImportsGenerator {
 			return false;
 		}
 
-		const ns = mn.namespace?.uri;
+		const ns = this._extUri(mn);
 		const isLong = ns && LONG_NAMES.test(ns);
 
 		return !!getExtClassField(mn.name, isLong ? ns : undefined);
