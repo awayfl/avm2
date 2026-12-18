@@ -1560,6 +1560,14 @@ export function compile(methodInfo: MethodInfo, options: ICompilerOptions = {}):
 						state.emitMain(`let simple = ${stack0};`);
 					}
 
+					const fast = needFastCheck() && (target !== 'this' || !Settings.NO_CHECK_FASTCALL_FOR_THIS);
+					if (fast) {
+						// plain JS objects from externalLib have no axGetProperty
+						state.emitMain(`if (!${emitIsAX(target)}) {`);
+						state.emitMain(`    ${target} = ${target}[simple];`);
+						state.emitBeginMain('} else {');
+					}
+
 					const box = !Settings.NO_CHECK_BOXED_THIS || target !== 'this';
 
 					if (box) {
@@ -1584,6 +1592,11 @@ export function compile(methodInfo: MethodInfo, options: ICompilerOptions = {}):
 					state.emitMain('}');
 
 					state.emitEndMain(); // }
+
+					if (fast) {
+						state.emitEndMain();
+					}
+
 					state.emitEndMain(); // }
 					break;
 				}
