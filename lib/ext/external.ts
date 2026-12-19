@@ -8,7 +8,10 @@ export const LONG_NAMES = /nape./;
 export const extClasses = {
 	_lib: null,
 	set lib(v: any) {
-		v && console.debug('[AVM2] Register external lib:', { ...v });
+		if (v) {
+			console.debug('[AVM2] Register external lib:', { ...v });
+			installLibTypeChecks(v);
+		}
 		this._lib = v;
 	},
 
@@ -25,7 +28,7 @@ export function getExtClassField(name: string, namespace: string = undefined): C
 
 	// fast check for flattened modules
 	if (!namespace || typeof lib[name] !== 'undefined')
-		return installTypeChecks(lib[name]);
+		return lib[name];
 
 	if (!namespace)
 		return null;
@@ -40,26 +43,34 @@ export function getExtClassField(name: string, namespace: string = undefined): C
 		}
 	}
 
-	return installTypeChecks(trace[name]);
+	return trace[name] as Ctr;
 }
 
 // plain JS classes from externalLib have no axIsType/axAsType/axCoerce
-function installTypeChecks(ctr: any): Ctr | null {
-	if (typeof ctr !== 'function' || ctr.axIsType) {
-		return ctr;
+function installLibTypeChecks(lib: any, seen: Set<any> = new Set()): void {
+	if (!lib || seen.has(lib)) {
+		return;
 	}
+	seen.add(lib);
 
-	ctr.axIsType = function (x: any): boolean {
-		return x instanceof ctr;
-	};
-	ctr.axAsType = function (x: any): any {
-		return x instanceof ctr ? x : null;
-	};
-	ctr.axCoerce = function (x: any): any {
-		return x;
-	};
+	for (const key of Object.keys(lib)) {
+		const val = lib[key];
 
-	return ctr;
+		if (typeof val === 'function') {
+			// arrow functions have no prototype and can't be used with instanceof
+			// subclasses inherit axIsType from their parent class, so check own only
+			if (Object.prototype.hasOwnProperty.call(val, 'axIsType') || !val.prototype) {
+				continue;
+			}
+
+			val.axIsType = (x: any): boolean => x instanceof val;
+			val.axAsType = (x: any): any => (x instanceof val ? x : null);
+			val.axCoerce = (x: any): any => x;
+		} else if (typeof val === 'object' && val !== null) {
+			// nested namespaces, e.g. nape.phys
+			installLibTypeChecks(val, seen);
+		}
+	}
 }
 
 /**
