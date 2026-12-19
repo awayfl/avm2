@@ -25,7 +25,7 @@ export function getExtClassField(name: string, namespace: string = undefined): C
 
 	// fast check for flattened modules
 	if (!namespace || typeof lib[name] !== 'undefined')
-		return lib[name];
+		return installTypeChecks(lib[name]);
 
 	if (!namespace)
 		return null;
@@ -40,8 +40,28 @@ export function getExtClassField(name: string, namespace: string = undefined): C
 		}
 	}
 
-	return trace[name] as Ctr;
+	return installTypeChecks(trace[name]);
 }
+
+// plain JS classes from externalLib have no axIsType/axAsType/axCoerce
+function installTypeChecks(ctr: any): Ctr | null {
+	if (typeof ctr !== 'function' || ctr.axIsType) {
+		return ctr;
+	}
+
+	ctr.axIsType = function (x: any): boolean {
+		return x instanceof ctr;
+	};
+	ctr.axAsType = function (x: any): any {
+		return x instanceof ctr ? x : null;
+	};
+	ctr.axCoerce = function (x: any): any {
+		return x;
+	};
+
+	return ctr;
+}
+
 /**
  * Try construct object from external lib, like as Box2D or Nape
  * @param mn
