@@ -8,7 +8,10 @@ export const LONG_NAMES = /nape./;
 export const extClasses = {
 	_lib: null,
 	set lib(v: any) {
-		v && console.debug('[AVM2] Register external lib:', { ...v });
+		if (v) {
+			console.debug('[AVM2] Register external lib:', { ...v });
+			installLibTypeChecks(v);
+		}
 		this._lib = v;
 	},
 
@@ -42,6 +45,34 @@ export function getExtClassField(name: string, namespace: string = undefined): C
 
 	return trace[name] as Ctr;
 }
+
+// plain JS classes from externalLib have no axIsType/axAsType/axCoerce
+function installLibTypeChecks(lib: any, seen: Set<any> = new Set()): void {
+	if (!lib || seen.has(lib)) {
+		return;
+	}
+	seen.add(lib);
+
+	for (const key of Object.keys(lib)) {
+		const val = lib[key];
+
+		if (typeof val === 'function') {
+			// arrow functions have no prototype and can't be used with instanceof
+			// subclasses inherit axIsType from their parent class, so check own only
+			if (Object.prototype.hasOwnProperty.call(val, 'axIsType') || !val.prototype) {
+				continue;
+			}
+
+			val.axIsType = (x: any): boolean => x instanceof val;
+			val.axAsType = (x: any): any => (x instanceof val ? x : null);
+			val.axCoerce = (x: any): any => x;
+		} else if (typeof val === 'object' && val !== null) {
+			// nested namespaces, e.g. nape.phys
+			installLibTypeChecks(val, seen);
+		}
+	}
+}
+
 /**
  * Try construct object from external lib, like as Box2D or Nape
  * @param mn
