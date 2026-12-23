@@ -1270,6 +1270,22 @@ export function compile(methodInfo: MethodInfo, options: ICompilerOptions = {}):
 					state.popAnyAlias(stackF(-1, false));
 					state.emitMain(`${stackF(-1)} = ${scope}.findScopeProperty(${getname(param(0))}, false, false);`);
 					break;
+				case Bytecode.FINDPROPSTRICT_DYN:
+				case Bytecode.FINDPROPERTY_DYN: {
+					const mn = abc.getMultiname(param(0));
+					const strict = z.name === Bytecode.FINDPROPSTRICT_DYN;
+					const runtime = mn.isRuntimeName() && mn.isRuntimeNamespace();
+					const target = runtime ? stackF(1) : stackF(0);
+
+					state.emitMain(`// ${mn}`);
+					state.popAnyAlias(runtime ? stackF(1, false) : stackF(0, false));
+
+					const rnCall = runtime
+						? `context.runtimename(${getname(param(0))}, ${stack0}, ${stack1})`
+						: `context.runtimename(${getname(param(0))}, ${stack0})`;
+					state.emitMain(`${target} = ${scope}.findScopeProperty(${rnCall}, ${strict}, false);`);
+					break;
+				}
 				case Bytecode.NEWFUNCTION:
 					state.emitMain(`// ${abc.getMethodInfo(param(0))}`);
 					state.popAnyAlias(stackF(-1, false));
