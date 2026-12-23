@@ -375,10 +375,11 @@ export class Int32Vector extends BaseVector {
 		if (idx < 0) idx = Math.max(0, len + idx);
 		if (idx > len) idx = len;
 		this._ensureCapacity(len + 1);
+		const offset = this._offset;
 		for (let i = len; i > idx; i--) {
-			this._buffer[i] = this._buffer[i - 1];
+			this._buffer[offset + i] = this._buffer[offset + i - 1];
 		}
-		this._buffer[idx] = element | 0;
+		this._buffer[offset + idx] = element | 0;
 		this._length = len + 1;
 	}
 
@@ -386,13 +387,14 @@ export class Int32Vector extends BaseVector {
 		this._checkFixed();
 		const len = this._length;
 		let idx = index | 0;
-		if (idx < 0) idx = len + idx;
-		if (idx < 0 || idx >= len) {
+		if (idx < 0) idx = Math.max(0, len + idx);
+		if (idx >= len) {
 			this.sec.throwError('RangeError', Errors.OutOfRangeError, index, len);
 		}
-		const val = this._buffer[idx];
+		const offset = this._offset;
+		const val = this._buffer[offset + idx];
 		for (let i = idx; i < len - 1; i++) {
-			this._buffer[i] = this._buffer[i + 1];
+			this._buffer[offset + i] = this._buffer[offset + i + 1];
 		}
 		this._length = len - 1;
 		return val;

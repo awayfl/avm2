@@ -124,8 +124,8 @@ export class ASArray extends ASObject {
 	removeAt(index: number) {
 		const len = this.value.length;
 		let idx = index | 0;
-		if (idx < 0) idx = len + idx;
-		if (idx < 0 || idx >= len) return undefined;
+		if (idx < 0) idx = Math.max(0, len + idx);
+		if (idx >= len) return undefined;
 		return this.value.splice(idx, 1)[0];
 	}
 

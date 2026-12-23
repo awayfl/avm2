@@ -411,8 +411,8 @@ export class GenericVector extends BaseVector {
 		this._checkFixed();
 		const len = this._buffer.length;
 		let idx = index | 0;
-		if (idx < 0) idx = len + idx;
-		if (idx < 0 || idx >= len) {
+		if (idx < 0) idx = Math.max(0, len + idx);
+		if (idx >= len) {
 			this.sec.throwError('RangeError', Errors.OutOfRangeError, index, len);
 		}
 		return this._buffer.splice(idx, 1)[0];
