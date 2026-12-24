@@ -248,8 +248,7 @@ export class CompilerState {
 
 		for (const a of aliases) {
 			if (this.constAliases[a]) {
-				const instr = this.mainBlock[this.constAliases[a].pos];
-				this.mainBlock[this.constAliases[a].pos] = '//' + instr + '// JIT: redundant assigment, value unused';
+				this.mainBlock[this.constAliases[a].pos] = '// JIT: redundant assigment, value unused';
 			}
 		}
 	}
