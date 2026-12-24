@@ -39,6 +39,8 @@ export class ASArray extends ASObject {
 		addPrototypeFunctionAlias(proto, '$Bgconcat', asProto.generic_concat);
 		addPrototypeFunctionAlias(proto, '$Bgslice', asProto.generic_slice);
 		addPrototypeFunctionAlias(proto, '$Bgsplice', asProto.generic_splice);
+		addPrototypeFunctionAlias(proto, '$BginsertAt', asProto.insertAt);
+		addPrototypeFunctionAlias(proto, '$BgremoveAt', asProto.removeAt);
 		addPrototypeFunctionAlias(proto, '$Bgjoin', asProto.generic_join);
 		addPrototypeFunctionAlias(proto, '$BgtoString', asProto.generic_toString);
 		addPrototypeFunctionAlias(proto, '$BgindexOf', asProto.generic_indexOf);
@@ -109,6 +111,22 @@ export class ASArray extends ASObject {
 		}
 		this.axSetPublicProperty('length', n);
 		return n;
+	}
+
+	insertAt(index: number, element: any) {
+		const len = this.value.length;
+		let idx = index | 0;
+		if (idx < 0) idx = Math.max(0, len + idx);
+		if (idx > len) idx = len;
+		this.value.splice(idx, 0, element);
+	}
+
+	removeAt(index: number) {
+		const len = this.value.length;
+		let idx = index | 0;
+		if (idx < 0) idx = Math.max(0, len + idx);
+		if (idx >= len) return undefined;
+		return this.value.splice(idx, 1)[0];
 	}
 
 	pop() {

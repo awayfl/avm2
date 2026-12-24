@@ -84,6 +84,8 @@ export class Uint32Vector extends BaseVector {
 		defineNonEnumerableProperty(proto, '$Bgreverse', asProto.reverse);
 		defineNonEnumerableProperty(proto, '$Bgconcat', asProto.concat);
 		defineNonEnumerableProperty(proto, '$Bgsplice', asProto.splice);
+		defineNonEnumerableProperty(proto, '$BginsertAt', asProto.insertAt);
+		defineNonEnumerableProperty(proto, '$BgremoveAt', asProto.removeAt);
 		defineNonEnumerableProperty(proto, '$Bgslice', asProto.slice);
 
 		defineNonEnumerableProperty(proto, '$Bgshift', asProto.shift);
@@ -367,6 +369,38 @@ export class Uint32Vector extends BaseVector {
 		for (let i = 0; i < arguments.length; i++) {
 			this._buffer[this._offset + this._length++] = arguments[i];
 		}
+	}
+
+	insertAt(index: number, element: number) {
+		this._checkFixed();
+		const len = this._length;
+		let idx = index | 0;
+		if (idx < 0) idx = Math.max(0, len + idx);
+		if (idx > len) idx = len;
+		this._ensureCapacity(len + 1);
+		const offset = this._offset;
+		for (let i = len; i > idx; i--) {
+			this._buffer[offset + i] = this._buffer[offset + i - 1];
+		}
+		this._buffer[offset + idx] = element >>> 0;
+		this._length = len + 1;
+	}
+
+	removeAt(index: number) {
+		this._checkFixed();
+		const len = this._length;
+		let idx = index | 0;
+		if (idx < 0) idx = Math.max(0, len + idx);
+		if (idx >= len) {
+			this.sec.throwError('RangeError', Errors.OutOfRangeError, index, len);
+		}
+		const offset = this._offset;
+		const val = this._buffer[offset + idx];
+		for (let i = idx; i < len - 1; i++) {
+			this._buffer[offset + i] = this._buffer[offset + i + 1];
+		}
+		this._length = len - 1;
+		return val;
 	}
 
 	pop() {

@@ -118,7 +118,15 @@ export class ASString extends ASObject {
 
 	replace(pattern: string | ASRegExp, repl: string | ASFunction) {
 		if (this.sec.AXFunction.axIsType(repl)) {
-			repl = (<any>repl).value;
+			const fn = (<any>repl).value;
+			// AS3 passes "" for unmatched capture groups, JS passes undefined
+			repl = <any> function () {
+				const args = Array.prototype.slice.call(arguments);
+				// args: match, groups..., offset, source
+				for (let i = 1; i < args.length - 2; i++)
+					if (args[i] === undefined) args[i] = '';
+				return fn.apply(this, args);
+			};
 		}
 
 		try {

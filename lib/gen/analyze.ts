@@ -42,7 +42,9 @@ export function propagateStack(position: number, stack: number, q: Array<Instruc
 				return minStack;
 
 			q[i].stack = v;
-			v += q[i].delta;
+			if (!(q[i].name === Bytecode.POP && v === 0)) {
+				v += q[i].delta;
+			}
 
 			if (v < minStack) minStack = v;
 

@@ -49,7 +49,9 @@ export class Namespace {
 			this.mangledName = 'Bg';
 			return;
 		}
-		const nsHash = Namespace._hashNamespace(this.type, this.uri, this.prefix);
+		// Only private namespaces are distinguished by prefix (unique id).
+		const prefix = this.type === NamespaceType.Private ? this.prefix : '';
+		const nsHash = Namespace._hashNamespace(this.type, this.uri, prefix);
 		this.mangledName = StringUtilities.variableLengthEncodeInt32(nsHash);
 	}
 

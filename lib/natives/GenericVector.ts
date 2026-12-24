@@ -152,6 +152,8 @@ export class GenericVector extends BaseVector {
 		defineNonEnumerableProperty(proto, '$Bgreverse', asProto.reverse);
 		defineNonEnumerableProperty(proto, '$Bgconcat', asProto.concat);
 		defineNonEnumerableProperty(proto, '$Bgsplice', asProto.splice);
+		defineNonEnumerableProperty(proto, '$BginsertAt', asProto.insertAt);
+		defineNonEnumerableProperty(proto, '$BgremoveAt', asProto.removeAt);
 		defineNonEnumerableProperty(proto, '$Bgslice', asProto.slice);
 
 		defineNonEnumerableProperty(proto, '$Bgshift', asProto.shift);
@@ -394,6 +396,26 @@ export class GenericVector extends BaseVector {
 		for (let i = 0; i < arguments.length; i++) {
 			this._buffer.push(this._coerce(arguments[i]));
 		}
+	}
+
+	insertAt(index: number, element: any) {
+		this._checkFixed();
+		const len = this._buffer.length;
+		let idx = index | 0;
+		if (idx < 0) idx = Math.max(0, len + idx);
+		if (idx > len) idx = len;
+		this._buffer.splice(idx, 0, this._coerce(element));
+	}
+
+	removeAt(index: number) {
+		this._checkFixed();
+		const len = this._buffer.length;
+		let idx = index | 0;
+		if (idx < 0) idx = Math.max(0, len + idx);
+		if (idx >= len) {
+			this.sec.throwError('RangeError', Errors.OutOfRangeError, index, len);
+		}
+		return this._buffer.splice(idx, 1)[0];
 	}
 
 	pop() {
