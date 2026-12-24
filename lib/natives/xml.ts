@@ -2794,7 +2794,7 @@ export class ASXML extends ASObject implements XMLType {
 			if ((nm|0) === 0) {
 				return this;
 			}
-			return null;
+			return undefined;
 		}
 		// Step 2 (implicit).
 		// Step 3.
@@ -2841,6 +2841,15 @@ export class ASXML extends ASObject implements XMLType {
 		}
 		return this.getProperty(coerceE4XMultiname(mn, this.sec));
 	}
+
+	public axGetNumericProperty(nm: number): any {
+		if (isIndex(nm))
+			return nm === 0 ? this : undefined;
+
+		return super.axGetNumericProperty(nm);
+	}
+
+
 
 	// 9.1.1.6 [[HasProperty]] (P) (well, very roughly)
 	hasProperty(mn: Multiname): boolean {
