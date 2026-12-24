@@ -122,8 +122,8 @@ export class ASString extends ASObject {
 			// AS3 passes "" for unmatched capture groups, JS passes undefined
 			repl = <any> function () {
 				const args = Array.prototype.slice.call(arguments);
-				const groups = (args.length > 2 && typeof args[args.length - 1] == 'object') ? args.length - 3 : args.length - 2;
-				for (let i = 1; i < groups; i++)
+				// args: match, groups..., offset, source
+				for (let i = 1; i < args.length - 2; i++)
 					if (args[i] === undefined) args[i] = '';
 				return fn.apply(this, args);
 			};
