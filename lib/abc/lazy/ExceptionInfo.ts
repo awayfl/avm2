@@ -20,7 +20,7 @@ export class ExceptionInfo {
 
 	getTraits(): Traits {
 		if (!this._traits)
-			this._traits = new Traits([new SlotTraitInfo(this.abc, TRAIT.Slot,this.multiname, 1, this.type, 0, 0)]);
+			this._traits = new Traits(this.multiname === null ? [] : [new SlotTraitInfo(this.abc, TRAIT.Slot, this.multiname, 1, this.type, 0, 0)]);
 
 		return this._traits;
 	}
